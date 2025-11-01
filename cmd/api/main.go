@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -39,11 +38,11 @@ func main() {
 		count, err := rStore.GetCount(r.Context(), userID)
 		if err != nil {
 			http.Error(w, "Error getting count", http.StatusInternalServerError)
-			slog.Error(fmt.Sprintf("Error getting count %s", err))
+			slog.Error("error getting count", "err", err)
 			return
 		}
 
-		slog.Info(fmt.Sprintf("Retrieved usage for user %s: count=%d", userID, count))
+		slog.Info("retrieved usage", "userId", userID, "count", count)
 
 		response := GetUsageResponse{
 			Count:  count,
@@ -57,7 +56,7 @@ func main() {
 	r.Post("/usage/{userID}", func(w http.ResponseWriter, r *http.Request) {
 		userID := chi.URLParam(r, "userID")
 		kfkW.IncrementCount(userID, r.Context())
-		slog.Info(fmt.Sprintf("+1 for user: %s", userID))
+		slog.Info("increment", "userId", userID)
 	})
 
 	http.ListenAndServe(":3000", r)

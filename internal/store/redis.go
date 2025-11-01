@@ -16,7 +16,7 @@ func NewRedisStore() *RedisStore {
 	if addr == "" {
 		addr = "localhost:6379"
 	}
-	
+
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     addr,
 		Password: "", // no password set

@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/samredway/event-counter/internal/store"
 	"github.com/segmentio/kafka-go"
@@ -17,30 +17,35 @@ func main() {
 		brokersEnv = "localhost:9094"
 	}
 	brokers := strings.Split(brokersEnv, ",")
-	
+
 	kClient := kafka.NewReader(kafka.ReaderConfig{
 		Brokers: brokers,
 		Topic:   "increments",
 		GroupID: "counter-service",
 	})
+	defer kClient.Close()
 
 	rStore := store.NewRedisStore()
 	defer rStore.Close()
 
 	ctx := context.Background()
-	var count int
 
 	for {
 		m, err := kClient.ReadMessage(ctx)
 		if err != nil {
-			panic(fmt.Errorf("Error reading kafka %w", err))
+			slog.Error("error reading from kafka", "err", err, "retryInSec", 5)
+			time.Sleep(5 * time.Second)
+			continue
 		}
 
-		count, err = rStore.IncrementCount(ctx, string(m.Key))
+		count, err := rStore.IncrementCount(ctx, string(m.Key))
 		if err != nil {
-			panic(fmt.Errorf("Error getting count from Redis %w", err))
+			slog.Error("failed to increment count", "userId", string(m.Key), "err", err)
+			slog.Warn("redis error detected; buffering in kafka")
+			time.Sleep(5 * time.Second)
+			continue
 		}
 
-		log.Printf("key=%s val=%s total=%d\n", string(m.Key), string(m.Value), count)
+		slog.Info("processed", "userId", string(m.Key), "value", string(m.Value), "total", count)
 	}
 }

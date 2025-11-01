@@ -1,6 +1,6 @@
 # Event Counter - Kafka + Redis Architecture POC
 
-Proof-of-concept to evaluate Kafka + Redis for high-throughput usage tracking. Built to test whether this architecture solves the problem of counting events for pay-as-you-go services with threshold-based limits.
+Proof-of-concept to evaluate Kafka + Redis for high-throughput usage tracking. Built to test whether this architecture solves the problem of counting events for pay-as-you-go services with threshold-based limits. Intentionally minimal ? not production code.
 
 ## The Problem
 
