@@ -19,7 +19,7 @@ func NewKfkWriter() *KfkWriter {
 	return &KfkWriter{writer: w}
 }
 
-func (kw *KfkWriter) IncrementCounter(userID string, ctx context.Context) error {
+func (kw *KfkWriter) IncrementCount(userID string, ctx context.Context) error {
 	return kw.writer.WriteMessages(
 		ctx,
 		kafka.Message{

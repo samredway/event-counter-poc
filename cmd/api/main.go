@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -9,7 +10,13 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/samredway/event-counter/internal/kfk"
+	"github.com/samredway/event-counter/internal/store"
 )
+
+type GetUsageResponse struct {
+	UserID string `json:"userId"`
+	Count  int    `json:"count"`
+}
 
 func main() {
 	r := chi.NewRouter()
@@ -20,17 +27,36 @@ func main() {
 		w.Write([]byte("welcome"))
 	})
 
-	writer := kfk.NewKfkWriter()
-	defer writer.Close()
+	kfkW := kfk.NewKfkWriter()
+	defer kfkW.Close()
+
+	rStore := store.NewRedisStore()
+	defer rStore.Close()
 
 	// usage/{userID}
 	r.Get("/usage/{userID}", func(w http.ResponseWriter, r *http.Request) {
 		userID := chi.URLParam(r, "userID")
-		slog.Info(fmt.Sprintf("Retreiving usage for user: %s", userID))
+		count, err := rStore.GetCount(r.Context(), userID)
+		if err != nil {
+			http.Error(w, "Error getting count", http.StatusInternalServerError)
+			slog.Error(fmt.Sprintf("Error getting count %s", err))
+			return
+		}
+
+		slog.Info(fmt.Sprintf("Retrieved usage for user %s: count=%d", userID, count))
+
+		response := GetUsageResponse{
+			Count:  count,
+			UserID: userID,
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(response)
 	})
+
 	r.Post("/usage/{userID}", func(w http.ResponseWriter, r *http.Request) {
 		userID := chi.URLParam(r, "userID")
-		writer.IncrementCounter(userID, r.Context())
+		kfkW.IncrementCount(userID, r.Context())
 		slog.Info(fmt.Sprintf("+1 for user: %s", userID))
 	})
 
