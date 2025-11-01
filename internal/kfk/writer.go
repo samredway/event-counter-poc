@@ -2,6 +2,7 @@ package kfk
 
 import (
 	"context"
+	"os"
 
 	"github.com/segmentio/kafka-go"
 )
@@ -11,8 +12,13 @@ type KfkWriter struct {
 }
 
 func NewKfkWriter() *KfkWriter {
+	brokers := os.Getenv("KAFKA_BROKERS")
+	if brokers == "" {
+		brokers = "localhost:9094"
+	}
+	
 	w := &kafka.Writer{
-		Addr:         kafka.TCP("localhost:9092"),
+		Addr:         kafka.TCP(brokers),
 		Topic:        "increments",
 		BatchTimeout: 0,
 	}

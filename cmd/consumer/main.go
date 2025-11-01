@@ -4,14 +4,22 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
+	"strings"
 
 	"github.com/samredway/event-counter/internal/store"
 	"github.com/segmentio/kafka-go"
 )
 
 func main() {
+	brokersEnv := os.Getenv("KAFKA_BROKERS")
+	if brokersEnv == "" {
+		brokersEnv = "localhost:9094"
+	}
+	brokers := strings.Split(brokersEnv, ",")
+	
 	kClient := kafka.NewReader(kafka.ReaderConfig{
-		Brokers: []string{"localhost:9092"},
+		Brokers: brokers,
 		Topic:   "increments",
 		GroupID: "counter-service",
 	})
