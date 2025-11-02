@@ -1,6 +1,6 @@
 # Event Counter - Kafka + Redis Architecture POC
 
-Proof-of-concept to evaluate Kafka + Redis for high-throughput usage tracking. Built to test whether this architecture solves the problem of counting events for pay-as-you-go services with threshold-based limits. Intentionally minimal ? not production code.
+Proof-of-concept to evaluate Kafka + Redis for high-throughput usage tracking. Built to test whether this architecture solves the problem of counting events for pay-as-you-go services with threshold-based limits. Intentionally minimal -> not production code.
 
 ## The Problem
 
@@ -48,24 +48,6 @@ API writes to Kafka, Consumer reads from Kafka and updates Redis, API reads from
 - Consumer can crash and restart without data loss
 - Clear separation of concerns
 
-## Alternative: Distributed Database
-
-Considered using a distributed DB (PostgreSQL with Citus, Cassandra) sharded by user ID.
-
-**Pros:**
-- Strong ACID consistency
-- Simpler architecture
-- Exact threshold enforcement
-
-**Cons:**
-- Synchronous writes add latency
-- Lock contention on hot rows
-- Deadlocks and stale locks cause failures
-- No buffering - events lost if DB is down
-- Lower write throughput
-
-**Why not chosen:** For high-volume usage tracking, eventual consistency (seconds) is better than dealing with DB locks, contention, and lower throughput. Kafka gives better fault tolerance and scalability.
-
 ## Running
 
 ```bash
@@ -84,4 +66,4 @@ go run cmd/consumer/main.go     # Terminal 2
 
 ## Tech Stack
 
-Go 1.25.2, Apache Kafka, Redis 8.2.2, Chi router, Docker Compose
+Golang, Apache Kafka, Redis, Chi router, Docker Compose
